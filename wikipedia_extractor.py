@@ -19,6 +19,11 @@ class WikipediaExtractor:
 
     BASE_URL = "https://en.wikipedia.org/wiki/"
     API_URL = "https://en.wikipedia.org/w/api.php"
+    MIN_PARAGRAPH_LENGTH = 20
+    EXCLUDED_SECTIONS = frozenset([
+        "See also", "References", "External links",
+        "Notes", "Further reading", "Bibliography"
+    ])
 
     def __init__(self, timeout=10):
         """Initialize the Wikipedia extractor.
@@ -97,7 +102,7 @@ class WikipediaExtractor:
         for p_tag in content_div.find_all("p", recursive=True):
             text = p_tag.get_text().strip()
             # Filter out empty paragraphs and citation-only content
-            if text and not text.startswith("[") and len(text) > 20:
+            if text and not text.startswith("[") and len(text) > self.MIN_PARAGRAPH_LENGTH:
                 # Clean up citation references like [1], [2], etc.
                 text = re.sub(r"\[\d+\]", "", text)
                 paragraphs.append(text)
@@ -111,8 +116,7 @@ class WikipediaExtractor:
             span = heading.find("span", class_="mw-headline")
             if span:
                 section_title = span.get_text().strip()
-                if section_title not in ["See also", "References", "External links",
-                                        "Notes", "Further reading", "Bibliography"]:
+                if section_title not in self.EXCLUDED_SECTIONS:
                     sections.append(section_title)
 
         return {
